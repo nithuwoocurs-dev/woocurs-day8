@@ -1,54 +1,44 @@
-import React, { useState } from 'react';
-import { db } from '../firebase';
+import React, { useState } from "react";
+import { db } from "../firebase";
 import { collection, addDoc } from "firebase/firestore";
 
-function Registration() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [success, setSuccess] = useState(false);
+function Registration({ onUserAdded }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const handleNameChange = (e) => setName(e.target.value.toUpperCase());
-  const handlePhoneChange = (e) => setPhone(e.target.value.replace(/[^0-9]/g, ''));
+  const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
-    const trimmedPhone = phone.trim();
-
-    // Validation
-    if(trimmedName.length < 3){
-      alert("Name must be at least 3 characters");
-      return;
-    }
-    if(!trimmedEmail.includes("@")){
-      alert("Invalid email");
-      return;
-    }
-    if(trimmedPhone.length !== 10){
-      alert("Phone must be 10 digits");
-      return;
-    }
+    // Basic validation
+    if (name.trim().length < 3) return alert("Name must be at least 3 characters");
+    if (!email.includes("@")) return alert("Invalid email");
+    if (phone.trim().length !== 10) return alert("Phone must be 10 digits");
 
     try {
       setLoading(true);
-      await addDoc(collection(db, "users"), {
-        name: trimmedName,
-        email: trimmedEmail,
-        phone: trimmedPhone,
-        timestamp: new Date()
+      const docRef = await addDoc(collection(db, "users"), {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        timestamp: new Date(),
       });
-      setName('');
-      setEmail('');
-      setPhone('');
+
+      // Notify parent
+      if (onUserAdded) {
+        onUserAdded({ id: docRef.id, name, email, phone });
+      }
+
+      setName("");
+      setEmail("");
+      setPhone("");
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
-      console.error("Error adding document: ", err);
-      alert("Error submitting form. Check console.");
+      console.error(err);
+      alert("Error submitting form");
     } finally {
       setLoading(false);
     }
@@ -63,9 +53,9 @@ function Registration() {
           <input
             type="text"
             value={name}
-            onChange={handleNameChange}
+            onChange={(e) => setName(e.target.value.toUpperCase())}
             className="form-control"
-            style={{ borderColor: name && name.length < 3 ? 'red' : name ? 'green' : '' }}
+            placeholder="Enter your name"
           />
         </div>
         <div className="mb-3">
@@ -73,8 +63,9 @@ function Registration() {
           <input
             type="email"
             value={email}
-            onChange={(e)=>setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             className="form-control"
+            placeholder="Enter your email"
           />
         </div>
         <div className="mb-3">
@@ -82,17 +73,18 @@ function Registration() {
           <input
             type="text"
             value={phone}
-            onChange={handlePhoneChange}
-            className="form-control"
+            onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, ""))}
             maxLength={10}
+            className="form-control"
+            placeholder="Enter 10-digit phone number"
           />
         </div>
-        <button type="submit" className="btn btn-success" disabled={loading}>
-          {loading ? 'Submitting...' : 'Submit'}
+        <button className="btn btn-success" type="submit" disabled={loading}>
+          {loading ? "Submitting..." : "Submit"}
         </button>
       </form>
 
-      {success && <div className="alert alert-success mt-3">Registration successful!</div>}
+      {success && <div className="alert alert-success mt-3">Registration Successful!</div>}
     </div>
   );
 }
